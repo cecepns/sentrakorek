@@ -91,7 +91,7 @@ export default function Layout() {
 
       {/* Sidebar */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-40 h-screen bg-slate-900 text-slate-100 flex flex-col transition-all duration-300 ease-in-out ${
+        className={`fixed lg:sticky top-0 left-0 z-40 h-dvh bg-slate-900 text-slate-100 flex flex-col transition-all duration-300 ease-in-out ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         } ${collapsed ? 'lg:w-20' : 'w-64'}`}
       >
@@ -174,7 +174,7 @@ export default function Layout() {
             </h1>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             {!isToko && (
               <button
                 type="button"
@@ -190,6 +190,15 @@ export default function Layout() {
                 )}
               </button>
             )}
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 text-xs font-semibold transition-colors"
+              title="Keluar"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Keluar</span>
+            </button>
           </div>
         </header>
 
