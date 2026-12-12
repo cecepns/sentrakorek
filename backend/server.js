@@ -1698,7 +1698,7 @@ app.get('/api/public/catalog', async (req, res) => {
     res.json({
       success: true,
       data: {
-        settings: settings || { site_name: 'Sentra Korek Api', logo_url: null, address: '', whatsapp_number: '' },
+        settings: settings || { site_name: 'Cahaya Mulur Barokah', logo_url: null, address: '', whatsapp_number: '' },
         categories,
         products: products.map((p) => ({
           ...p,
@@ -1724,7 +1724,7 @@ app.get('/api/settings', authenticate, requireAdmin, async (req, res) => {
 app.put('/api/settings', authenticate, requireAdmin, upload.single('logo'), async (req, res) => {
   try {
     const [[existing]] = await pool.query('SELECT * FROM site_settings WHERE id = 1');
-    const site_name = sanitizeString(req.body.site_name || existing?.site_name || 'Sentra Korek Api');
+    const site_name = sanitizeString(req.body.site_name || existing?.site_name || 'Cahaya Mulur Barokah');
     const address = sanitizeString(req.body.address || '');
     const whatsapp_number = normalizePhone(sanitizeString(req.body.whatsapp_number || ''));
     const logo_url = req.file ? `/uploads/${req.file.filename}` : existing?.logo_url || null;

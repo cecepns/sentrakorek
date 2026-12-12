@@ -12,8 +12,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       manifest: {
-        name: 'Sentra Korek Api - Kasir & Distribusi Toko',
-        short_name: 'SentraKasir',
+        name: 'Cahaya Mulur Barokah - Kasir & Distribusi Toko',
+        short_name: 'CahayaMulur',
         description: 'Aplikasi Pencatatan, Kasir, Order Toko & Barcode Kunjungan',
         theme_color: '#ea580c',
         background_color: '#f8fafc',

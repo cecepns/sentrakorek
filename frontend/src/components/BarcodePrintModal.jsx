@@ -34,7 +34,7 @@ export default function BarcodePrintModal({ isOpen, onClose, title, code, subtit
           className="border-2 border-dashed border-slate-300 rounded-2xl p-6 bg-white flex flex-col items-center text-center space-y-3"
         >
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-orange-600">Sentra Korek Api</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-orange-600">Cahaya Mulur Barokah</p>
             <h4 className="text-base font-bold text-slate-900 mt-0.5">{title}</h4>
             {subtitle && <p className="text-xs text-slate-500">{subtitle}</p>}
           </div>

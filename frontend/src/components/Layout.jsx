@@ -170,7 +170,7 @@ export default function Layout() {
               <Menu className="w-5 h-5" />
             </button>
             <h1 className="text-base font-semibold text-slate-800 truncate">
-              Sentra Korek Api
+              Cahaya Mulur Barokah
             </h1>
           </div>
 

@@ -28,7 +28,7 @@ export function exportFinancialReportPdf({ report, startDate, endDate }) {
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
-  doc.text('SENTRA KOREK API', 14, 15);
+  doc.text('CAHAYA MULUR BAROKAH', 14, 15);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
@@ -131,7 +131,7 @@ export function exportFinancialReportPdf({ report, startDate, endDate }) {
     doc.setFontSize(8);
     doc.setTextColor(148, 163, 184);
     doc.text(
-      `Sentra Korek Api • Halaman ${i} dari ${totalPages}`,
+      `Cahaya Mulur Barokah • Halaman ${i} dari ${totalPages}`,
       pageWidth / 2,
       doc.internal.pageSize.getHeight() - 8,
       { align: 'center' }

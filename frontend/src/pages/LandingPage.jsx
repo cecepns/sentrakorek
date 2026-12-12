@@ -24,7 +24,7 @@ export default function LandingPage() {
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
-  const [settings, setSettings] = useState({ site_name: 'Sentra Korek Api', logo_url: null, address: '', whatsapp_number: '' });
+  const [settings, setSettings] = useState({ site_name: 'Cahaya Mulur Barokah', logo_url: null, address: '', whatsapp_number: '' });
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);

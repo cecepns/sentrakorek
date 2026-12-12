@@ -14,7 +14,7 @@ import {
 import toast from 'react-hot-toast';
 import { request } from '@/utils/request';
 import { API_ENDPOINTS } from '@/utils/endpoints';
-import { calculateTierPrice, formatRp } from '@/utils/format';
+import { calculateTierPrice, calculateUnitPrice, formatRp, getUnitOptions } from '@/utils/format';
 import { useDebounce } from '@/hooks/useDebounce';
 import BarcodeScannerModal from '@/components/BarcodeScannerModal';
 import ThermalReceiptModal from '@/components/ThermalReceiptModal';
@@ -177,26 +177,11 @@ export default function PosPage() {
         if (idx !== index) return item;
         const updated = { ...item, ...changes };
 
-        if (changes.unit !== undefined && changes.unit !== item.unit) {
-          if (changes.unit === 'pcs' || !item.multi_units?.length) {
-            updated.unit_multiplier = 1;
-            const calc = calculateTierPrice(updated, updated.qty, updated.price_mode);
-            updated.price_type = calc.priceType;
-            updated.unit_price = calc.unitPrice;
-          } else {
-            const mu = item.multi_units.find((m) => m.unit === changes.unit);
-            if (mu) {
-              updated.unit_multiplier = Number(mu.qty || 1);
-              updated.unit_price = Number(mu.price);
-              updated.price_type = 'grosir';
-            }
-          }
-        } else if (changes.qty !== undefined || changes.price_mode !== undefined) {
-          if (updated.unit_multiplier === 1) {
-            const calc = calculateTierPrice(updated, updated.qty, updated.price_mode);
-            updated.price_type = calc.priceType;
-            updated.unit_price = calc.unitPrice;
-          }
+        if (changes.unit !== undefined || changes.qty !== undefined || changes.price_mode !== undefined) {
+          const calc = calculateUnitPrice(updated, updated.qty, updated.unit, updated.price_mode);
+          updated.unit_multiplier = calc.unitMultiplier;
+          updated.price_type = calc.priceType;
+          updated.unit_price = calc.unitPrice;
         }
         return updated;
       })
@@ -460,13 +445,7 @@ export default function PosPage() {
                       isSearchable={false}
                       value={item.unit}
                       onChange={(val) => updateCartItem(idx, { unit: val })}
-                      options={[
-                        { value: 'pcs', label: 'pcs' },
-                        ...(item.multi_units || []).map((mu) => ({
-                          value: mu.unit,
-                          label: `${mu.unit} (${mu.qty} pcs)`,
-                        })),
-                      ]}
+                      options={getUnitOptions(item)}
                     />
 
                     {/* Price Mode (Auto / Ecer / Grosir) */}

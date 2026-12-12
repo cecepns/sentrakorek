@@ -13,7 +13,7 @@ export default function ThermalReceiptModal({ isOpen, onClose, transaction }) {
           className="bg-white border border-slate-200 rounded-xl p-4 font-mono text-xs text-slate-900 space-y-2 max-w-[300px] mx-auto shadow-xs"
         >
           <div className="text-center border-b border-dashed border-slate-300 pb-2">
-            <p className="font-bold text-sm">SENTRA KOREK API</p>
+            <p className="font-bold text-sm">CAHAYA MULUR BAROKAH</p>
             <p>Distributor & Grosir Korek Api</p>
             <p>{formatDateTime(transaction.created_at || new Date())}</p>
           </div>

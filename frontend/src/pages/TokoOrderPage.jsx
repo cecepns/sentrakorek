@@ -3,9 +3,10 @@ import { ShoppingBag, Plus, Minus, Send, Trash2, Package } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { request } from '@/utils/request';
 import { API_ENDPOINTS } from '@/utils/endpoints';
-import { calculateTierPrice, formatRp, getImageUrl } from '@/utils/format';
+import { calculateTierPrice, calculateUnitPrice, formatRp, getImageUrl, getUnitOptions } from '@/utils/format';
 import { useAuth } from '@/context/AuthContext';
 import SearchInput from '@/components/SearchInput';
+import { SelectInput } from '@/components/SelectInput';
 import { useDebounce } from '@/hooks/useDebounce';
 
 export default function TokoOrderPage() {
@@ -69,18 +70,20 @@ export default function TokoOrderPage() {
           subtotal: unitPrice,
           retail_price: product.retail_price,
           wholesale_tiers: product.wholesale_tiers || [],
+          multi_units: product.multi_units || [],
         },
       ];
     });
   };
 
-  const updateQty = (idx, qty) => {
-    const safeQty = Math.max(1, qty);
+  const updateCartItem = (idx, changes) => {
     setCart((prev) =>
       prev.map((item, i) => {
         if (i !== idx) return item;
-        const { priceType, unitPrice } = calculateTierPrice(item, safeQty, 'auto');
-        return { ...item, qty: safeQty, price_type: priceType, unit_price: unitPrice, subtotal: safeQty * unitPrice };
+        const updated = { ...item, ...changes };
+        const safeQty = Math.max(1, updated.qty);
+        const { priceType, unitPrice } = calculateUnitPrice(updated, safeQty, updated.unit, 'auto');
+        return { ...updated, qty: safeQty, price_type: priceType, unit_price: unitPrice, subtotal: safeQty * unitPrice };
       })
     );
   };
@@ -206,22 +209,30 @@ export default function TokoOrderPage() {
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center border border-slate-200 rounded-lg">
-                        <button type="button" onClick={() => updateQty(idx, item.qty - 1)} className="px-2 py-1">
+                        <button type="button" onClick={() => updateCartItem(idx, { qty: Math.max(1, item.qty - 1) })} className="px-2 py-1">
                           <Minus className="w-3.5 h-3.5" />
                         </button>
                         <input
                           type="number"
                           min="1"
                           value={item.qty}
-                          onChange={(e) => updateQty(idx, parseInt(e.target.value, 10) || 1)}
-                          className="w-14 text-center text-xs font-bold"
+                          onChange={(e) => updateCartItem(idx, { qty: parseInt(e.target.value, 10) || 1 })}
+                          className="w-12 text-center text-xs font-bold"
                         />
-                        <button type="button" onClick={() => updateQty(idx, item.qty + 1)} className="px-2 py-1">
+                        <button type="button" onClick={() => updateCartItem(idx, { qty: item.qty + 1 })} className="px-2 py-1">
                           <Plus className="w-3.5 h-3.5" />
                         </button>
                       </div>
+                      <SelectInput
+                        compact
+                        isSearchable={false}
+                        value={item.unit}
+                        onChange={(val) => updateCartItem(idx, { unit: val })}
+                        options={getUnitOptions(item)}
+                        className="w-36"
+                      />
                       <span className="text-sm font-bold text-slate-900">{formatRp(item.subtotal)}</span>
                     </div>
                   </div>

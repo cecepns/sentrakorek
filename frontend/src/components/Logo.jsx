@@ -21,7 +21,7 @@ export default function Logo({ size = 'md', showText = true, dark = false }) {
       </div>
       {showText && (
         <span className={`font-bold tracking-tight ${size === 'lg' ? 'text-xl' : 'text-base'} ${dark ? 'text-slate-900' : 'text-white'}`}>
-          SentraKorek
+          Cahaya Mulur Barokah
         </span>
       )}
     </div>

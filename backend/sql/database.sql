@@ -239,7 +239,7 @@ CREATE TABLE IF NOT EXISTS purchase_order_items (
 -- 11. Site Settings (Logo, Alamat, No WA untuk Landing Page)
 CREATE TABLE IF NOT EXISTS site_settings (
   id INT PRIMARY KEY DEFAULT 1,
-  site_name VARCHAR(150) DEFAULT 'Sentra Korek Api',
+  site_name VARCHAR(150) DEFAULT 'Cahaya Mulur Barokah',
   logo_url VARCHAR(255) NULL,
   address TEXT,
   whatsapp_number VARCHAR(30) DEFAULT '081111222333',
@@ -247,7 +247,7 @@ CREATE TABLE IF NOT EXISTS site_settings (
 );
 
 INSERT IGNORE INTO site_settings (id, site_name, address, whatsapp_number) VALUES
-(1, 'Sentra Korek Api', 'Jl. Pasar Baru No. 12, Bandung', '081111222333');
+(1, 'Cahaya Mulur Barokah', 'Jl. Pasar Baru No. 12, Bandung', '081111222333');
 
 -- =============================================
 -- SAMPLE SEED DATA
@@ -273,14 +273,14 @@ INSERT INTO categories (name, description) VALUES
 
 INSERT INTO products (sku, barcode, name, category_id, unit, multi_units, variants, has_serial_number, buy_price, retail_price, wholesale_tiers, stock, min_stock, batch_number, expiry_date) VALUES
 ('KRK-001', '8991001000011', 'Korek Api Cricket Original', 1, 'pcs',
- '[{"unit":"pak","qty":25,"price":62500},{"unit":"dus","qty":500,"price":1150000}]',
+ '[{"unit":"pack","qty":25,"price":62500},{"unit":"box","qty":50,"price":120000},{"unit":"slop","qty":50,"price":120000}]',
  '["Merah","Biru","Hijau","Kuning","Hitam"]', 0, 1800, 3000,
- '[{"min_qty":25,"price":2500},{"min_qty":100,"price":2300},{"min_qty":500,"price":2150}]',
+ '[{"min_qty":25,"price":2500},{"min_qty":50,"price":2400},{"min_qty":200,"price":2200}]',
  1200, 100, 'BCH-2026-01', '2028-12-31'),
 ('KRK-002', '8991001000028', 'Korek Api Tokai Polos', 1, 'pcs',
- '[{"unit":"pak","qty":50,"price":95000},{"unit":"dus","qty":1000,"price":1800000}]',
+ '[{"unit":"pack","qty":25,"price":47500},{"unit":"box","qty":50,"price":90000},{"unit":"slop","qty":50,"price":90000}]',
  '["Transparan","Merah","Biru"]', 0, 1400, 2500,
- '[{"min_qty":50,"price":1900},{"min_qty":200,"price":1800}]',
+ '[{"min_qty":25,"price":1900},{"min_qty":50,"price":1800}]',
  2500, 200, 'BCH-2026-02', '2028-06-30'),
 ('KRK-003', '8991001000035', 'Korek Bara Windproof Metal', 1, 'pcs',
  '[{"unit":"box","qty":12,"price":120000}]',
