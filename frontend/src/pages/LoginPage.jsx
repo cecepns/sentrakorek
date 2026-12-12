@@ -8,8 +8,8 @@ import Logo from '@/components/Logo';
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [phone, setPhone] = useState('081111222333');
-  const [password, setPassword] = useState('password123');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -84,28 +84,6 @@ export default function LoginPage() {
             {loading ? 'Memproses...' : 'Masuk ke Aplikasi'}
           </button>
         </form>
-
-        <div className="bg-slate-50 rounded-2xl p-4 text-xs text-slate-600 space-y-1.5 border border-slate-100">
-          <p className="font-semibold text-slate-700">Akun Demo (Password: password123):</p>
-          <div className="flex justify-between">
-            <span>Admin:</span>
-            <button type="button" onClick={() => setPhone('081111222333')} className="text-orange-600 font-medium hover:underline">
-              081111222333
-            </button>
-          </div>
-          <div className="flex justify-between">
-            <span>Sales Lapangan:</span>
-            <button type="button" onClick={() => setPhone('081222333444')} className="text-orange-600 font-medium hover:underline">
-              081222333444
-            </button>
-          </div>
-          <div className="flex justify-between">
-            <span>Akun Toko:</span>
-            <button type="button" onClick={() => setPhone('081234567890')} className="text-orange-600 font-medium hover:underline">
-              081234567890
-            </button>
-          </div>
-        </div>
 
         <div className="flex items-center justify-between text-xs pt-1">
           <Link to="/katalog" className="text-slate-600 font-medium hover:underline">
