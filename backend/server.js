@@ -372,25 +372,70 @@ app.get('/api/dashboard', authenticate, async (req, res) => {
 });
 
 // =============================================
-// 3. STORES / PELANGGAN + BARCODE TOKO + RFM
+// 3. STORES / PELANGGAN + BARCODE TOKO + RFM + WILAYAH PROXY
 // =============================================
+const wilayahCache = new Map();
+const fetchWilayahJson = async (url) => {
+  if (wilayahCache.has(url)) return wilayahCache.get(url);
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Gagal mengambil data wilayah (${response.status})`);
+  const json = await response.json();
+  const list = Array.isArray(json.data) ? json.data : [];
+  wilayahCache.set(url, list);
+  return list;
+};
+
+app.get('/api/wilayah/provinces', authenticate, async (req, res) => {
+  try {
+    const data = await fetchWilayahJson('https://wilayah.id/api/provinces.json');
+    res.json({ success: true, data });
+  } catch (err) {
+    res.status(502).json({ success: false, message: err.message });
+  }
+});
+
+app.get('/api/wilayah/regencies/:provinceCode', authenticate, async (req, res) => {
+  try {
+    const code = sanitizeString(req.params.provinceCode).replace(/[^0-9.]/g, '');
+    const data = await fetchWilayahJson(`https://wilayah.id/api/regencies/${code}.json`);
+    res.json({ success: true, data });
+  } catch (err) {
+    res.status(502).json({ success: false, message: err.message });
+  }
+});
+
+app.get('/api/wilayah/districts/:regencyCode', authenticate, async (req, res) => {
+  try {
+    const code = sanitizeString(req.params.regencyCode).replace(/[^0-9.]/g, '');
+    const data = await fetchWilayahJson(`https://wilayah.id/api/districts/${code}.json`);
+    res.json({ success: true, data });
+  } catch (err) {
+    res.status(502).json({ success: false, message: err.message });
+  }
+});
+
 app.get('/api/stores', authenticate, async (req, res) => {
   try {
     const { page, limit, offset, search, order, sort } = parsePagination(req.query);
     const tier = sanitizeString(req.query.tier || '');
-    const allowedSort = ['id', 'name', 'store_code', 'total_spent', 'total_receivable', 'created_at'];
+    const districtCode = sanitizeString(req.query.district_code || '');
+    const allowedSort = ['id', 'name', 'store_code', 'district_name', 'total_spent', 'total_receivable', 'created_at'];
     const sortCol = allowedSort.includes(sort) ? sort : 'id';
 
     let where = 'WHERE 1=1';
     const params = [];
     if (search) {
-      where += ' AND (name LIKE ? OR store_code LIKE ? OR barcode LIKE ? OR owner_name LIKE ? OR phone LIKE ? OR city LIKE ?)';
+      where += ' AND (name LIKE ? OR store_code LIKE ? OR barcode LIKE ? OR owner_name LIKE ? OR phone LIKE ? OR city LIKE ? OR district_name LIKE ? OR regency_name LIKE ?)';
       const like = `%${search}%`;
-      params.push(like, like, like, like, like, like);
+      params.push(like, like, like, like, like, like, like, like);
     }
     if (tier) {
       where += ' AND tier = ?';
       params.push(tier);
+    }
+    if (districtCode) {
+      where += ' AND district_code = ?';
+      params.push(districtCode);
     }
 
     const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM stores ${where}`, params);
@@ -453,15 +498,38 @@ app.post('/api/stores', authenticate, async (req, res) => {
     const owner_name = sanitizeString(req.body.owner_name || '');
     const phone = sanitizeString(req.body.phone || '');
     const address = sanitizeString(req.body.address || '');
-    const city = sanitizeString(req.body.city || '');
+    const city = sanitizeString(req.body.city || req.body.regency_name || '');
+    const province_code = sanitizeString(req.body.province_code || '') || null;
+    const province_name = sanitizeString(req.body.province_name || '') || null;
+    const regency_code = sanitizeString(req.body.regency_code || '') || null;
+    const regency_name = sanitizeString(req.body.regency_name || '') || null;
+    const district_code = sanitizeString(req.body.district_code || '') || null;
+    const district_name = sanitizeString(req.body.district_name || '') || null;
     const tier = ['retail', 'grosir', 'vip'].includes(req.body.tier) ? req.body.tier : 'retail';
     const credit_limit = Number(req.body.credit_limit || 0);
     const notes = sanitizeString(req.body.notes || '');
 
     const [result] = await pool.query(
-      `INSERT INTO stores (store_code, barcode, name, owner_name, phone, address, city, tier, credit_limit, notes)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [store_code, barcode, name, owner_name, phone, address, city, tier, credit_limit, notes]
+      `INSERT INTO stores (store_code, barcode, name, owner_name, phone, address, city, province_code, province_name, regency_code, regency_name, district_code, district_name, tier, credit_limit, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        store_code,
+        barcode,
+        name,
+        owner_name,
+        phone,
+        address,
+        city,
+        province_code,
+        province_name,
+        regency_code,
+        regency_name,
+        district_code,
+        district_name,
+        tier,
+        credit_limit,
+        notes,
+      ]
     );
     const [created] = await pool.query('SELECT * FROM stores WHERE id = ?', [result.insertId]);
     res.status(201).json({ success: true, message: 'Toko berhasil ditambahkan', data: created[0] });
@@ -477,7 +545,7 @@ app.put('/api/stores/:id', authenticate, async (req, res) => {
     if (!name) return res.status(400).json({ success: false, message: 'Nama toko wajib diisi' });
 
     await pool.query(
-      `UPDATE stores SET store_code = ?, barcode = ?, name = ?, owner_name = ?, phone = ?, address = ?, city = ?, tier = ?, credit_limit = ?, notes = ?
+      `UPDATE stores SET store_code = ?, barcode = ?, name = ?, owner_name = ?, phone = ?, address = ?, city = ?, province_code = ?, province_name = ?, regency_code = ?, regency_name = ?, district_code = ?, district_name = ?, tier = ?, credit_limit = ?, notes = ?
        WHERE id = ?`,
       [
         sanitizeString(req.body.store_code),
@@ -486,7 +554,13 @@ app.put('/api/stores/:id', authenticate, async (req, res) => {
         sanitizeString(req.body.owner_name || ''),
         sanitizeString(req.body.phone || ''),
         sanitizeString(req.body.address || ''),
-        sanitizeString(req.body.city || ''),
+        sanitizeString(req.body.city || req.body.regency_name || ''),
+        sanitizeString(req.body.province_code || '') || null,
+        sanitizeString(req.body.province_name || '') || null,
+        sanitizeString(req.body.regency_code || '') || null,
+        sanitizeString(req.body.regency_name || '') || null,
+        sanitizeString(req.body.district_code || '') || null,
+        sanitizeString(req.body.district_name || '') || null,
         ['retail', 'grosir', 'vip'].includes(req.body.tier) ? req.body.tier : 'retail',
         Number(req.body.credit_limit || 0),
         sanitizeString(req.body.notes || ''),
@@ -1203,12 +1277,13 @@ app.post('/api/transactions', authenticate, async (req, res) => {
     for (const item of items) {
       const productId = parseInt(item.product_id, 10);
       const qty = parseInt(item.qty, 10);
+      const bonusQty = Math.max(0, parseInt(item.bonus_qty, 10) || 0);
       const unitMultiplier = parseInt(item.unit_multiplier, 10) || 1;
-      const stockToDeduct = qty * unitMultiplier;
+      const stockToDeduct = qty * unitMultiplier + bonusQty;
 
       await conn.query(
-        `INSERT INTO transaction_items (transaction_id, product_id, product_name, unit, variant, serial_number, qty, price_type, unit_price, discount_type, discount_value, discount_amount, subtotal)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO transaction_items (transaction_id, product_id, product_name, unit, variant, serial_number, qty, bonus_qty, price_type, unit_price, discount_type, discount_value, discount_amount, subtotal)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           txRes.insertId,
           productId,
@@ -1217,6 +1292,7 @@ app.post('/api/transactions', authenticate, async (req, res) => {
           sanitizeString(item.variant || null),
           sanitizeString(item.serial_number || null),
           qty,
+          bonusQty,
           item.price_type === 'grosir' ? 'grosir' : 'ecer',
           Number(item.unit_price),
           item.discount_type === 'percent' ? 'percent' : 'fixed',
@@ -1229,7 +1305,15 @@ app.post('/api/transactions', authenticate, async (req, res) => {
       await conn.query('UPDATE products SET stock = GREATEST(0, stock - ?) WHERE id = ?', [stockToDeduct, productId]);
       await conn.query(
         'INSERT INTO stock_movements (product_id, type, qty, reference_type, reference_id, notes, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [productId, 'out', stockToDeduct, 'transaction', txRes.insertId, `Penjualan ${invoice_number}`, req.user.id]
+        [
+          productId,
+          'out',
+          stockToDeduct,
+          'transaction',
+          txRes.insertId,
+          bonusQty > 0 ? `Penjualan ${invoice_number} (+ Bonus ${bonusQty} pcs)` : `Penjualan ${invoice_number}`,
+          req.user.id,
+        ]
       );
     }
 

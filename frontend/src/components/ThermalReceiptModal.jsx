@@ -52,6 +52,12 @@ export default function ThermalReceiptModal({ isOpen, onClose, transaction }) {
                   </span>
                   <span>{formatRp(item.subtotal)}</span>
                 </div>
+                {Number(item.bonus_qty) > 0 && (
+                  <div className="flex justify-between text-[10px] text-slate-700 font-semibold">
+                    <span>+ Bonus</span>
+                    <span>{item.bonus_qty} pcs</span>
+                  </div>
+                )}
                 {Number(item.discount_amount) > 0 && (
                   <div className="flex justify-between text-[10px] text-slate-600">
                     <span>Diskon item</span>

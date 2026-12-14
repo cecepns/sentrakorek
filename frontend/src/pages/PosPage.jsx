@@ -146,6 +146,7 @@ export default function PosPage() {
           variant: product.variants?.[0] || '',
           serial_number: '',
           qty: 1,
+          bonus_qty: 0,
           price_mode: 'auto',
           price_type: priceType,
           unit_price: unitPrice,
@@ -478,10 +479,21 @@ export default function PosPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-200/70">
-                    <span className="text-slate-500">
-                      {item.discount_amount > 0 ? `Diskon: -${formatRp(item.discount_amount)}` : 'Tanpa diskon item'}
-                    </span>
+                  <div className="flex items-center justify-between gap-2 text-xs pt-1 border-t border-slate-200/70">
+                    <div className="flex items-center gap-2">
+                      <label className="text-slate-600 font-medium">Bonus (pcs):</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={item.bonus_qty || ''}
+                        onChange={(e) => updateCartItem(idx, { bonus_qty: Math.max(0, parseInt(e.target.value, 10) || 0) })}
+                        placeholder="0"
+                        className="w-16 h-7 border border-slate-200 rounded-lg bg-white px-2 text-center font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      />
+                      {item.discount_amount > 0 && (
+                        <span className="text-slate-500">• Disc: -{formatRp(item.discount_amount)}</span>
+                      )}
+                    </div>
                     <span className="font-bold text-slate-900 text-sm">{formatRp(item.subtotal)}</span>
                   </div>
                 </div>

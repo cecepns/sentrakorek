@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, QrCode, Award } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { Plus, Edit2, Trash2, QrCode, Award, MapPin, Route } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { usePaginatedFetch } from '@/hooks/usePaginatedFetch';
 import { API_ENDPOINTS } from '@/utils/endpoints';
@@ -10,7 +10,14 @@ import Pagination from '@/components/Pagination';
 import Modal from '@/components/Modal';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import BarcodePrintModal from '@/components/BarcodePrintModal';
+import { SelectInput } from '@/components/SelectInput';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/DataState';
+
+const TIER_OPTIONS = [
+  { value: 'retail', label: 'Retail' },
+  { value: 'grosir', label: 'Grosir' },
+  { value: 'vip', label: 'VIP' },
+];
 
 const initialForm = {
   store_code: '',
@@ -20,6 +27,12 @@ const initialForm = {
   phone: '',
   address: '',
   city: '',
+  province_code: '',
+  province_name: '',
+  regency_code: '',
+  regency_name: '',
+  district_code: '',
+  district_name: '',
   tier: 'retail',
   credit_limit: '0',
   notes: '',
@@ -42,6 +55,7 @@ export default function StoresPage() {
 
   const [tab, setTab] = useState('list');
   const [rfmData, setRfmData] = useState([]);
+  const [routeStores, setRouteStores] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(initialForm);
@@ -50,13 +64,49 @@ export default function StoresPage() {
   const [deleting, setDeleting] = useState(false);
   const [printStore, setPrintStore] = useState(null);
 
+  // Wilayah cascading options
+  const [provinces, setProvinces] = useState([]);
+  const [regencies, setRegencies] = useState([]);
+  const [districts, setDistricts] = useState([]);
+
   useEffect(() => {
     if (tab === 'rfm') {
       request({ url: API_ENDPOINTS.STORES.RFM, showErrorToast: false })
         .then((res) => setRfmData(res.data || []))
         .catch(() => {});
+    } else if (tab === 'routes') {
+      request({ url: API_ENDPOINTS.STORES.LIST, params: { limit: 100 }, showErrorToast: false })
+        .then((res) => setRouteStores(res.data || []))
+        .catch(() => {});
     }
   }, [tab]);
+
+  useEffect(() => {
+    if (!modalOpen || provinces.length > 0) return;
+    request({ url: API_ENDPOINTS.WILAYAH.PROVINCES, showErrorToast: false })
+      .then((res) => setProvinces((res.data || []).map((p) => ({ value: p.code, label: p.name }))))
+      .catch(() => {});
+  }, [modalOpen, provinces.length]);
+
+  useEffect(() => {
+    if (!modalOpen || !form.province_code) {
+      setRegencies([]);
+      return;
+    }
+    request({ url: API_ENDPOINTS.WILAYAH.REGENCIES(form.province_code), showErrorToast: false })
+      .then((res) => setRegencies((res.data || []).map((r) => ({ value: r.code, label: r.name }))))
+      .catch(() => setRegencies([]));
+  }, [modalOpen, form.province_code]);
+
+  useEffect(() => {
+    if (!modalOpen || !form.regency_code) {
+      setDistricts([]);
+      return;
+    }
+    request({ url: API_ENDPOINTS.WILAYAH.DISTRICTS(form.regency_code), showErrorToast: false })
+      .then((res) => setDistricts((res.data || []).map((d) => ({ value: d.code, label: d.name }))))
+      .catch(() => setDistricts([]));
+  }, [modalOpen, form.regency_code]);
 
   const openCreate = () => {
     setEditing(null);
@@ -74,6 +124,12 @@ export default function StoresPage() {
       phone: st.phone || '',
       address: st.address || '',
       city: st.city || '',
+      province_code: st.province_code || '',
+      province_name: st.province_name || '',
+      regency_code: st.regency_code || '',
+      regency_name: st.regency_name || '',
+      district_code: st.district_code || '',
+      district_name: st.district_name || '',
       tier: st.tier || 'retail',
       credit_limit: String(st.credit_limit || 0),
       notes: st.notes || '',
@@ -120,6 +176,16 @@ export default function StoresPage() {
     }
   };
 
+  const groupedByDistrict = useMemo(() => {
+    const groups = new Map();
+    routeStores.forEach((st) => {
+      const key = st.district_name ? `${st.district_name}${st.regency_name ? ` (${st.regency_name})` : ''}` : 'Belum Diatur Kecamatannya';
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(st);
+    });
+    return Array.from(groups.entries());
+  }, [routeStores]);
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -133,7 +199,7 @@ export default function StoresPage() {
         </button>
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => setTab('list')}
@@ -142,6 +208,15 @@ export default function StoresPage() {
           }`}
         >
           Daftar Toko & Barcode
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('routes')}
+          className={`px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 ${
+            tab === 'routes' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600'
+          }`}
+        >
+          <Route className="w-4 h-4" /> Rute per Kecamatan
         </button>
         <button
           type="button"
@@ -156,7 +231,7 @@ export default function StoresPage() {
 
       {tab === 'list' ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-4">
-          <SearchInput value={search} onChange={handleSearchChange} placeholder="Cari nama toko, kode, barcode, atau kota..." />
+          <SearchInput value={search} onChange={handleSearchChange} placeholder="Cari nama toko, kode, barcode, atau kecamatan..." />
 
           {loading ? (
             <TableSkeleton rows={5} />
@@ -170,6 +245,7 @@ export default function StoresPage() {
                 <thead className="bg-slate-50 text-slate-600 text-xs uppercase">
                   <tr>
                     <th className="px-4 py-3 rounded-l-xl">Toko</th>
+                    <th className="px-4 py-3">Wilayah (Kecamatan)</th>
                     <th className="px-4 py-3">Barcode Toko</th>
                     <th className="px-4 py-3">Tier & Kunjungan</th>
                     <th className="px-4 py-3">Piutang</th>
@@ -182,8 +258,18 @@ export default function StoresPage() {
                       <td className="px-4 py-3">
                         <p className="font-semibold text-slate-800">{st.name}</p>
                         <p className="text-xs text-slate-500">
-                          {st.owner_name} • {st.phone} • {st.city}
+                          {st.owner_name} • {st.phone}
                         </p>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-600">
+                        {st.district_name ? (
+                          <div>
+                            <p className="font-semibold text-slate-800">Kec. {st.district_name}</p>
+                            <p>{st.regency_name}</p>
+                          </div>
+                        ) : (
+                          <span>{st.city || '-'}</span>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <p className="font-mono text-xs font-bold text-slate-800">{st.barcode}</p>
@@ -237,6 +323,40 @@ export default function StoresPage() {
             onPageChange={setPage}
             onLimitChange={handleLimitChange}
           />
+        </div>
+      ) : tab === 'routes' ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {groupedByDistrict.map(([districtLabel, storesInGroup]) => (
+            <div key={districtLabel} className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <h3 className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4 text-orange-600 shrink-0" />
+                  <span>{districtLabel}</span>
+                </h3>
+                <span className="px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 text-xs font-bold">
+                  {storesInGroup.length} toko
+                </span>
+              </div>
+              <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                {storesInGroup.map((st) => (
+                  <div key={st.id} className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-sm text-slate-800 truncate">{st.name}</p>
+                      <p className="text-xs text-slate-500 truncate">{st.address || st.phone}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPrintStore(st)}
+                      className="p-2 rounded-lg bg-white border border-slate-200 text-orange-600 hover:bg-orange-50 shrink-0"
+                      title="Barcode Toko"
+                    >
+                      <QrCode className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       ) : (
         <div className="bg-white rounded-2xl border border-slate-200 p-4 overflow-x-auto">
@@ -301,26 +421,72 @@ export default function StoresPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Kota</label>
-              <input
-                type="text"
-                value={form.city}
-                onChange={(e) => setForm({ ...form, city: e.target.value })}
-                className="w-full border border-slate-200 rounded-xl px-3 py-2"
+              <label className="block text-xs font-medium text-slate-600 mb-1">Tier Harga</label>
+              <SelectInput
+                isSearchable={false}
+                value={form.tier}
+                onChange={(val) => setForm({ ...form, tier: val })}
+                options={TIER_OPTIONS}
+              />
+            </div>
+
+            {/* Wilayah Cascading: Provinsi -> Kabupaten -> Kecamatan */}
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-medium text-slate-600 mb-1">Provinsi</label>
+              <SelectInput
+                value={form.province_code}
+                onChange={(val) => {
+                  const found = provinces.find((p) => p.value === val);
+                  setForm({
+                    ...form,
+                    province_code: val,
+                    province_name: found?.label || '',
+                    regency_code: '',
+                    regency_name: '',
+                    district_code: '',
+                    district_name: '',
+                  });
+                }}
+                options={provinces}
+                placeholder="Pilih Provinsi..."
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Tier Harga</label>
-              <select
-                value={form.tier}
-                onChange={(e) => setForm({ ...form, tier: e.target.value })}
-                className="w-full border border-slate-200 rounded-xl px-3 py-2 bg-white"
-              >
-                <option value="retail">Retail</option>
-                <option value="grosir">Grosir</option>
-                <option value="vip">VIP</option>
-              </select>
+              <label className="block text-xs font-medium text-slate-600 mb-1">Kabupaten / Kota</label>
+              <SelectInput
+                value={form.regency_code}
+                onChange={(val) => {
+                  const found = regencies.find((r) => r.value === val);
+                  setForm({
+                    ...form,
+                    regency_code: val,
+                    regency_name: found?.label || '',
+                    city: found?.label || form.city,
+                    district_code: '',
+                    district_name: '',
+                  });
+                }}
+                options={regencies}
+                placeholder={form.province_code ? 'Pilih Kabupaten/Kota...' : 'Pilih Provinsi dulu'}
+              />
             </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">Kecamatan (Rute)</label>
+              <SelectInput
+                value={form.district_code}
+                onChange={(val) => {
+                  const found = districts.find((d) => d.value === val);
+                  setForm({
+                    ...form,
+                    district_code: val,
+                    district_name: found?.label || '',
+                  });
+                }}
+                options={districts}
+                placeholder={form.regency_code ? 'Pilih Kecamatan...' : 'Pilih Kabupaten dulu'}
+              />
+            </div>
+
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1">Limit Piutang (Rp)</label>
               <input
@@ -368,7 +534,7 @@ export default function StoresPage() {
         onClose={() => setPrintStore(null)}
         title={printStore?.name}
         code={printStore?.barcode}
-        subtitle={`${printStore?.store_code} • ${printStore?.address || ''}`}
+        subtitle={`${printStore?.store_code}${printStore?.district_name ? ` • Kec. ${printStore.district_name}` : ''}`}
         extraInfo="Scan saat kunjungan untuk langsung transaksi"
       />
     </div>

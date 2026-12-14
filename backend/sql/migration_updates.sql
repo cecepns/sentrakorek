@@ -37,3 +37,16 @@ WHERE sku = 'KRK-002';
 UPDATE users
 SET password = '$2a$10$wj9BoradIs.3tuid2DT26e1rGaXfVA064SZMolqLb6bYnNwzUXqq.'
 WHERE password = '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
+
+-- 4. Kolom wilayah (Provinsi, Kabupaten, Kecamatan) pada tabel stores untuk Rute Kunjungan
+ALTER TABLE stores
+  ADD COLUMN IF NOT EXISTS province_code VARCHAR(20) NULL AFTER city,
+  ADD COLUMN IF NOT EXISTS province_name VARCHAR(120) NULL AFTER province_code,
+  ADD COLUMN IF NOT EXISTS regency_code VARCHAR(20) NULL AFTER province_name,
+  ADD COLUMN IF NOT EXISTS regency_name VARCHAR(120) NULL AFTER regency_code,
+  ADD COLUMN IF NOT EXISTS district_code VARCHAR(20) NULL AFTER regency_name,
+  ADD COLUMN IF NOT EXISTS district_name VARCHAR(120) NULL AFTER district_code;
+
+-- 5. Kolom bonus_qty pada transaction_items agar stok tetap terjaga saat ada bonus pcs
+ALTER TABLE transaction_items
+  ADD COLUMN IF NOT EXISTS bonus_qty INT NOT NULL DEFAULT 0 AFTER qty;

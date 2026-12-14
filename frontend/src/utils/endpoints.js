@@ -23,6 +23,11 @@ export const API_ENDPOINTS = {
     VISIT: (id) => `/stores/${id}/visit`,
     RFM: '/stores/rfm',
   },
+  WILAYAH: {
+    PROVINCES: '/wilayah/provinces',
+    REGENCIES: (provinceCode) => `/wilayah/regencies/${provinceCode}`,
+    DISTRICTS: (regencyCode) => `/wilayah/districts/${regencyCode}`,
+  },
   CATEGORIES: {
     LIST: '/categories',
     DETAIL: (id) => `/categories/${id}`,
