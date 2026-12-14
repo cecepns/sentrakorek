@@ -417,93 +417,109 @@ export default function PosPage() {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                    {/* Qty */}
-                    <div className="flex items-center border border-slate-200 rounded-lg bg-white overflow-hidden">
-                      <button
-                        type="button"
-                        onClick={() => updateCartItem(idx, { qty: Math.max(1, item.qty - 1) })}
-                        className="px-2 py-1.5 hover:bg-slate-100"
-                      >
-                        <Minus className="w-3.5 h-3.5" />
-                      </button>
-                      <input
-                        type="number"
-                        min="1"
-                        value={item.qty}
-                        onChange={(e) => updateCartItem(idx, { qty: Math.max(1, parseInt(e.target.value, 10) || 1) })}
-                        className="w-full text-center py-1 font-semibold focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => updateCartItem(idx, { qty: item.qty + 1 })}
-                        className="px-2 py-1.5 hover:bg-slate-100"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                      </button>
+                  {/* Row 1: Qty, Satuan, Mode Harga */}
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
+                    <div className="sm:col-span-4">
+                      <label className="text-[11px] text-slate-500 block mb-1">Jumlah</label>
+                      <div className="flex items-center h-[34px] border border-slate-200 rounded-lg bg-white overflow-hidden">
+                        <button
+                          type="button"
+                          onClick={() => updateCartItem(idx, { qty: Math.max(1, item.qty - 1) })}
+                          className="px-2.5 h-full hover:bg-slate-100"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <input
+                          type="number"
+                          min="1"
+                          value={item.qty}
+                          onChange={(e) => updateCartItem(idx, { qty: Math.max(1, parseInt(e.target.value, 10) || 1) })}
+                          className="w-full text-center font-semibold focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => updateCartItem(idx, { qty: item.qty + 1 })}
+                          className="px-2.5 h-full hover:bg-slate-100"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
 
-                    {/* Unit */}
-                    <SelectInput
-                      compact
-                      isSearchable={false}
-                      value={item.unit}
-                      onChange={(val) => updateCartItem(idx, { unit: val })}
-                      options={getUnitOptions(item)}
-                    />
-
-                    {/* Price Mode (Auto / Ecer / Grosir) */}
-                    <SelectInput
-                      compact
-                      isSearchable={false}
-                      value={item.price_mode}
-                      onChange={(val) => updateCartItem(idx, { price_mode: val })}
-                      options={PRICE_MODE_OPTIONS}
-                    />
-
-                    {/* Item Discount */}
-                    <div className="flex items-center gap-1">
-                      <input
-                        type="number"
-                        min="0"
-                        placeholder="Disc"
-                        value={item.discount_value || ''}
-                        onChange={(e) => updateCartItem(idx, { discount_value: Number(e.target.value || 0) })}
-                        className="w-full h-[34px] border border-slate-200 rounded-lg bg-white px-2 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
-                      />
+                    <div className="sm:col-span-4">
+                      <label className="text-[11px] text-slate-500 block mb-1">Satuan</label>
                       <SelectInput
                         compact
                         isSearchable={false}
-                        value={item.discount_type}
-                        onChange={(val) => updateCartItem(idx, { discount_type: val })}
-                        options={DISCOUNT_TYPE_OPTIONS}
-                        className="w-20 shrink-0"
+                        value={item.unit}
+                        onChange={(val) => updateCartItem(idx, { unit: val })}
+                        options={getUnitOptions(item)}
+                      />
+                    </div>
+
+                    <div className="sm:col-span-4">
+                      <label className="text-[11px] text-slate-500 block mb-1">Tipe Harga</label>
+                      <SelectInput
+                        compact
+                        isSearchable={false}
+                        value={item.price_mode}
+                        onChange={(val) => updateCartItem(idx, { price_mode: val })}
+                        options={PRICE_MODE_OPTIONS}
                       />
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1 border-t border-slate-200/70">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-slate-600 font-medium">Bonus:</span>
-                      <input
-                        type="text"
-                        value={item.bonus_note || ''}
-                        onChange={(e) => updateCartItem(idx, { bonus_note: e.target.value })}
-                        placeholder="Jenis bonus"
-                        className="w-28 h-7 border border-slate-200 rounded-lg bg-white px-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                      />
-                      <input
-                        type="number"
-                        min="0"
-                        value={item.bonus_qty || ''}
-                        onChange={(e) => updateCartItem(idx, { bonus_qty: Math.max(0, parseInt(e.target.value, 10) || 0) })}
-                        placeholder="0 pcs"
-                        className="w-16 h-7 border border-slate-200 rounded-lg bg-white px-2 text-center font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500"
-                      />
-                      {item.discount_amount > 0 && (
-                        <span className="text-slate-500">• Disc: -{formatRp(item.discount_amount)}</span>
-                      )}
+                  {/* Row 2: Diskon Item & Bonus */}
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
+                    <div className="sm:col-span-5">
+                      <label className="text-[11px] text-slate-500 block mb-1">Diskon Item</label>
+                      <div className="flex items-center gap-1">
+                        <input
+                          type="number"
+                          min="0"
+                          placeholder="0"
+                          value={item.discount_value || ''}
+                          onChange={(e) => updateCartItem(idx, { discount_value: Number(e.target.value || 0) })}
+                          className="w-full min-w-[60px] h-[34px] border border-slate-200 rounded-lg bg-white px-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+                        />
+                        <SelectInput
+                          compact
+                          isSearchable={false}
+                          value={item.discount_type}
+                          onChange={(val) => updateCartItem(idx, { discount_type: val })}
+                          options={DISCOUNT_TYPE_OPTIONS}
+                          className="w-16 shrink-0"
+                        />
+                      </div>
                     </div>
+
+                    <div className="sm:col-span-7">
+                      <label className="text-[11px] text-slate-500 block mb-1">Bonus (Jenis & Pcs)</label>
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          value={item.bonus_note || ''}
+                          onChange={(e) => updateCartItem(idx, { bonus_note: e.target.value })}
+                          placeholder="Jenis bonus"
+                          className="flex-1 min-w-[80px] h-[34px] border border-slate-200 rounded-lg bg-white px-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+                        />
+                        <input
+                          type="number"
+                          min="0"
+                          value={item.bonus_qty || ''}
+                          onChange={(e) => updateCartItem(idx, { bonus_qty: Math.max(0, parseInt(e.target.value, 10) || 0) })}
+                          placeholder="0 pcs"
+                          className="w-20 h-[34px] border border-slate-200 rounded-lg bg-white px-2 text-center font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Row 3: Subtotal */}
+                  <div className="flex items-center justify-between gap-2 text-xs pt-2 border-t border-slate-200/70">
+                    <span className="text-slate-500">
+                      {item.discount_amount > 0 ? `Diskon: -${formatRp(item.discount_amount)}` : 'Subtotal item'}
+                    </span>
                     <span className="font-bold text-slate-900 text-sm">{formatRp(item.subtotal)}</span>
                   </div>
                 </div>
@@ -513,8 +529,8 @@ export default function PosPage() {
 
           {/* Summary & Payment Controls */}
           <div className="border-t border-slate-200 pt-3 space-y-3">
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
-              <div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+              <div className="col-span-2 sm:col-span-1">
                 <label className="text-slate-500 block mb-1">Diskon Nota</label>
                 <div className="flex items-center gap-1">
                   <input
@@ -531,7 +547,7 @@ export default function PosPage() {
                     value={discountType}
                     onChange={setDiscountType}
                     options={DISCOUNT_TYPE_OPTIONS}
-                    className="w-20 shrink-0"
+                    className="w-16 shrink-0"
                   />
                 </div>
               </div>
@@ -542,7 +558,7 @@ export default function PosPage() {
                   min="0"
                   value={taxPercent || ''}
                   onChange={(e) => setTaxPercent(Number(e.target.value || 0))}
-                  className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5"
+                  className="w-full h-[34px] border border-slate-200 rounded-lg px-2.5 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   placeholder="0"
                 />
               </div>
@@ -553,7 +569,7 @@ export default function PosPage() {
                   min="0"
                   value={shippingCost || ''}
                   onChange={(e) => setShippingCost(Number(e.target.value || 0))}
-                  className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5"
+                  className="w-full h-[34px] border border-slate-200 rounded-lg px-2.5 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   placeholder="0"
                 />
               </div>

@@ -36,6 +36,11 @@ const getSelectStyles = (compact = false) => ({
     color: state.isSelected ? '#ffffff' : '#1e293b',
     cursor: 'pointer',
   }),
+  indicatorSeparator: () => null,
+  dropdownIndicator: (base) => ({
+    ...base,
+    padding: compact ? '0 6px' : '0 8px',
+  }),
   menu: (base) => ({
     ...base,
     borderRadius: '0.75rem',
