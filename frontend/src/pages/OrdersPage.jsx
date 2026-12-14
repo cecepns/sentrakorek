@@ -233,12 +233,19 @@ export default function OrdersPage() {
                 {/* Items */}
                 <div className="bg-slate-50 rounded-xl p-3 space-y-1 text-xs">
                   {(ord.items || []).map((it) => (
-                    <div key={it.id} className="flex justify-between items-center">
-                      <span>
-                        <strong className="text-slate-800">{it.product_name}</strong> ({it.qty} {it.unit}) •{' '}
-                        <span className="uppercase text-slate-500">[{it.price_type}]</span>
-                      </span>
-                      <span className="font-semibold text-slate-800">{formatRp(it.subtotal)}</span>
+                    <div key={it.id} className="space-y-0.5">
+                      <div className="flex justify-between items-center">
+                        <span>
+                          <strong className="text-slate-800">{it.product_name}</strong> ({it.qty} {it.unit}) •{' '}
+                          <span className="uppercase text-slate-500">[{it.price_type}]</span>
+                        </span>
+                        <span className="font-semibold text-slate-800">{formatRp(it.subtotal)}</span>
+                      </div>
+                      {Number(it.bonus_qty) > 0 && (
+                        <p className="text-[11px] font-semibold text-emerald-700">
+                          + Bonus: {it.bonus_note || it.product_name} - {it.bonus_qty} pcs
+                        </p>
+                      )}
                     </div>
                   ))}
                   {ord.notes && <p className="text-slate-500 italic pt-1 border-t border-slate-200">Catatan: {ord.notes}</p>}
@@ -338,24 +345,55 @@ export default function OrdersPage() {
           <div className="space-y-2">
             <label className="block text-xs font-medium text-slate-600">Item Pesanan</label>
             {editForm.items.map((it, idx) => (
-              <div key={it.id || idx} className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-slate-800 truncate">{it.product_name}</p>
-                  <p className="text-xs text-slate-500">{formatRp(it.unit_price)} / {it.unit}</p>
+              <div key={it.id || idx} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-slate-800 truncate">{it.product_name}</p>
+                    <p className="text-xs text-slate-500">{formatRp(it.unit_price)} / {it.unit}</p>
+                  </div>
+                  <input
+                    type="number"
+                    min="1"
+                    value={it.qty}
+                    onChange={(e) => {
+                      const qty = Math.max(1, parseInt(e.target.value, 10) || 1);
+                      setEditForm((prev) => ({
+                        ...prev,
+                        items: prev.items.map((row, i) => (i === idx ? { ...row, qty } : row)),
+                      }));
+                    }}
+                    className="w-20 border border-slate-200 rounded-lg px-2.5 py-1.5 text-center font-semibold bg-white"
+                  />
                 </div>
-                <input
-                  type="number"
-                  min="1"
-                  value={it.qty}
-                  onChange={(e) => {
-                    const qty = Math.max(1, parseInt(e.target.value, 10) || 1);
-                    setEditForm((prev) => ({
-                      ...prev,
-                      items: prev.items.map((row, i) => (i === idx ? { ...row, qty } : row)),
-                    }));
-                  }}
-                  className="w-20 border border-slate-200 rounded-lg px-2.5 py-1.5 text-center font-semibold bg-white"
-                />
+                <div className="grid grid-cols-3 gap-2 text-xs">
+                  <input
+                    type="text"
+                    placeholder="Jenis bonus (opsional)..."
+                    value={it.bonus_note || ''}
+                    onChange={(e) =>
+                      setEditForm((prev) => ({
+                        ...prev,
+                        items: prev.items.map((row, i) => (i === idx ? { ...row, bonus_note: e.target.value } : row)),
+                      }))
+                    }
+                    className="col-span-2 border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white"
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="Bonus pcs"
+                    value={it.bonus_qty || ''}
+                    onChange={(e) =>
+                      setEditForm((prev) => ({
+                        ...prev,
+                        items: prev.items.map((row, i) =>
+                          i === idx ? { ...row, bonus_qty: Math.max(0, parseInt(e.target.value, 10) || 0) } : row
+                        ),
+                      }))
+                    }
+                    className="border border-slate-200 rounded-lg px-2 py-1.5 text-center font-semibold bg-white"
+                  />
+                </div>
               </div>
             ))}
           </div>

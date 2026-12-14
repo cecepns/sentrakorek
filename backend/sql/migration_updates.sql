@@ -49,6 +49,11 @@ ALTER TABLE stores
   ADD COLUMN IF NOT EXISTS village_code VARCHAR(20) NULL AFTER district_name,
   ADD COLUMN IF NOT EXISTS village_name VARCHAR(120) NULL AFTER village_code;
 
--- 5. Kolom bonus_qty pada transaction_items agar stok tetap terjaga saat ada bonus pcs
+-- 5. Kolom bonus_qty & bonus_note pada transaction_items dan store_order_items (jenis - berapa pcs)
 ALTER TABLE transaction_items
-  ADD COLUMN IF NOT EXISTS bonus_qty INT NOT NULL DEFAULT 0 AFTER qty;
+  ADD COLUMN IF NOT EXISTS bonus_qty INT NOT NULL DEFAULT 0 AFTER qty,
+  ADD COLUMN IF NOT EXISTS bonus_note VARCHAR(120) NULL AFTER bonus_qty;
+
+ALTER TABLE store_order_items
+  ADD COLUMN IF NOT EXISTS bonus_qty INT NOT NULL DEFAULT 0 AFTER qty,
+  ADD COLUMN IF NOT EXISTS bonus_note VARCHAR(120) NULL AFTER bonus_qty;

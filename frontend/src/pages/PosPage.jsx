@@ -98,6 +98,8 @@ export default function PosPage() {
       variant: it.variant || '',
       serial_number: '',
       qty: Number(it.qty),
+      bonus_qty: Number(it.bonus_qty || 0),
+      bonus_note: it.bonus_note || '',
       price_mode: it.price_type || 'auto',
       price_type: it.price_type || 'ecer',
       unit_price: Number(it.unit_price),
@@ -147,6 +149,7 @@ export default function PosPage() {
           serial_number: '',
           qty: 1,
           bonus_qty: 0,
+          bonus_note: '',
           price_mode: 'auto',
           price_type: priceType,
           unit_price: unitPrice,
@@ -479,15 +482,22 @@ export default function PosPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 text-xs pt-1 border-t border-slate-200/70">
-                    <div className="flex items-center gap-2">
-                      <label className="text-slate-600 font-medium">Bonus (pcs):</label>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1 border-t border-slate-200/70">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-slate-600 font-medium">Bonus:</span>
+                      <input
+                        type="text"
+                        value={item.bonus_note || ''}
+                        onChange={(e) => updateCartItem(idx, { bonus_note: e.target.value })}
+                        placeholder="Jenis bonus"
+                        className="w-28 h-7 border border-slate-200 rounded-lg bg-white px-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      />
                       <input
                         type="number"
                         min="0"
                         value={item.bonus_qty || ''}
                         onChange={(e) => updateCartItem(idx, { bonus_qty: Math.max(0, parseInt(e.target.value, 10) || 0) })}
-                        placeholder="0"
+                        placeholder="0 pcs"
                         className="w-16 h-7 border border-slate-200 rounded-lg bg-white px-2 text-center font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500"
                       />
                       {item.discount_amount > 0 && (

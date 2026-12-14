@@ -54,7 +54,7 @@ export default function ThermalReceiptModal({ isOpen, onClose, transaction }) {
                 </div>
                 {Number(item.bonus_qty) > 0 && (
                   <div className="flex justify-between text-[10px] text-slate-700 font-semibold">
-                    <span>+ Bonus</span>
+                    <span>+ Bonus ({item.bonus_note || item.product_name})</span>
                     <span>{item.bonus_qty} pcs</span>
                   </div>
                 )}
