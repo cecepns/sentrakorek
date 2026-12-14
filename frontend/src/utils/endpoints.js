@@ -27,6 +27,7 @@ export const API_ENDPOINTS = {
     PROVINCES: '/wilayah/provinces',
     REGENCIES: (provinceCode) => `/wilayah/regencies/${provinceCode}`,
     DISTRICTS: (regencyCode) => `/wilayah/districts/${regencyCode}`,
+    VILLAGES: (districtCode) => `/wilayah/villages/${districtCode}`,
   },
   CATEGORIES: {
     LIST: '/categories',

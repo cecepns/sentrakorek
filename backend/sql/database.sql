@@ -32,6 +32,8 @@ CREATE TABLE IF NOT EXISTS stores (
   regency_name VARCHAR(120) NULL,
   district_code VARCHAR(20) NULL,
   district_name VARCHAR(120) NULL,
+  village_code VARCHAR(20) NULL,
+  village_name VARCHAR(120) NULL,
   tier ENUM('retail', 'grosir', 'vip') DEFAULT 'retail',
   credit_limit DECIMAL(15,2) DEFAULT 0,
   total_receivable DECIMAL(15,2) DEFAULT 0,

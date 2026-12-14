@@ -45,7 +45,9 @@ ALTER TABLE stores
   ADD COLUMN IF NOT EXISTS regency_code VARCHAR(20) NULL AFTER province_name,
   ADD COLUMN IF NOT EXISTS regency_name VARCHAR(120) NULL AFTER regency_code,
   ADD COLUMN IF NOT EXISTS district_code VARCHAR(20) NULL AFTER regency_name,
-  ADD COLUMN IF NOT EXISTS district_name VARCHAR(120) NULL AFTER district_code;
+  ADD COLUMN IF NOT EXISTS district_name VARCHAR(120) NULL AFTER district_code,
+  ADD COLUMN IF NOT EXISTS village_code VARCHAR(20) NULL AFTER district_name,
+  ADD COLUMN IF NOT EXISTS village_name VARCHAR(120) NULL AFTER village_code;
 
 -- 5. Kolom bonus_qty pada transaction_items agar stok tetap terjaga saat ada bonus pcs
 ALTER TABLE transaction_items

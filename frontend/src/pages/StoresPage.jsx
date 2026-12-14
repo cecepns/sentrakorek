@@ -33,6 +33,8 @@ const initialForm = {
   regency_name: '',
   district_code: '',
   district_name: '',
+  village_code: '',
+  village_name: '',
   tier: 'retail',
   credit_limit: '0',
   notes: '',
@@ -68,6 +70,7 @@ export default function StoresPage() {
   const [provinces, setProvinces] = useState([]);
   const [regencies, setRegencies] = useState([]);
   const [districts, setDistricts] = useState([]);
+  const [villages, setVillages] = useState([]);
 
   useEffect(() => {
     if (tab === 'rfm') {
@@ -108,6 +111,16 @@ export default function StoresPage() {
       .catch(() => setDistricts([]));
   }, [modalOpen, form.regency_code]);
 
+  useEffect(() => {
+    if (!modalOpen || !form.district_code) {
+      setVillages([]);
+      return;
+    }
+    request({ url: API_ENDPOINTS.WILAYAH.VILLAGES(form.district_code), showErrorToast: false })
+      .then((res) => setVillages((res.data || []).map((v) => ({ value: v.code, label: v.name }))))
+      .catch(() => setVillages([]));
+  }, [modalOpen, form.district_code]);
+
   const openCreate = () => {
     setEditing(null);
     setForm(initialForm);
@@ -130,6 +143,8 @@ export default function StoresPage() {
       regency_name: st.regency_name || '',
       district_code: st.district_code || '',
       district_name: st.district_name || '',
+      village_code: st.village_code || '',
+      village_name: st.village_name || '',
       tier: st.tier || 'retail',
       credit_limit: String(st.credit_limit || 0),
       notes: st.notes || '',
@@ -264,7 +279,10 @@ export default function StoresPage() {
                       <td className="px-4 py-3 text-xs text-slate-600">
                         {st.district_name ? (
                           <div>
-                            <p className="font-semibold text-slate-800">Kec. {st.district_name}</p>
+                            <p className="font-semibold text-slate-800">
+                              Kec. {st.district_name}
+                              {st.village_name ? `, Kel. ${st.village_name}` : ''}
+                            </p>
                             <p>{st.regency_name}</p>
                           </div>
                         ) : (
@@ -445,6 +463,8 @@ export default function StoresPage() {
                     regency_name: '',
                     district_code: '',
                     district_name: '',
+                    village_code: '',
+                    village_name: '',
                   });
                 }}
                 options={provinces}
@@ -464,6 +484,8 @@ export default function StoresPage() {
                     city: found?.label || form.city,
                     district_code: '',
                     district_name: '',
+                    village_code: '',
+                    village_name: '',
                   });
                 }}
                 options={regencies}
@@ -480,10 +502,28 @@ export default function StoresPage() {
                     ...form,
                     district_code: val,
                     district_name: found?.label || '',
+                    village_code: '',
+                    village_name: '',
                   });
                 }}
                 options={districts}
                 placeholder={form.regency_code ? 'Pilih Kecamatan...' : 'Pilih Kabupaten dulu'}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">Kelurahan / Desa</label>
+              <SelectInput
+                value={form.village_code}
+                onChange={(val) => {
+                  const found = villages.find((v) => v.value === val);
+                  setForm({
+                    ...form,
+                    village_code: val,
+                    village_name: found?.label || '',
+                  });
+                }}
+                options={villages}
+                placeholder={form.district_code ? 'Pilih Kelurahan/Desa...' : 'Pilih Kecamatan dulu'}
               />
             </div>
 

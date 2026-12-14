@@ -414,6 +414,16 @@ app.get('/api/wilayah/districts/:regencyCode', authenticate, async (req, res) =>
   }
 });
 
+app.get('/api/wilayah/villages/:districtCode', authenticate, async (req, res) => {
+  try {
+    const code = sanitizeString(req.params.districtCode).replace(/[^0-9.]/g, '');
+    const data = await fetchWilayahJson(`https://wilayah.id/api/villages/${code}.json`);
+    res.json({ success: true, data });
+  } catch (err) {
+    res.status(502).json({ success: false, message: err.message });
+  }
+});
+
 app.get('/api/stores', authenticate, async (req, res) => {
   try {
     const { page, limit, offset, search, order, sort } = parsePagination(req.query);
@@ -425,9 +435,9 @@ app.get('/api/stores', authenticate, async (req, res) => {
     let where = 'WHERE 1=1';
     const params = [];
     if (search) {
-      where += ' AND (name LIKE ? OR store_code LIKE ? OR barcode LIKE ? OR owner_name LIKE ? OR phone LIKE ? OR city LIKE ? OR district_name LIKE ? OR regency_name LIKE ?)';
+      where += ' AND (name LIKE ? OR store_code LIKE ? OR barcode LIKE ? OR owner_name LIKE ? OR phone LIKE ? OR city LIKE ? OR district_name LIKE ? OR regency_name LIKE ? OR village_name LIKE ?)';
       const like = `%${search}%`;
-      params.push(like, like, like, like, like, like, like, like);
+      params.push(like, like, like, like, like, like, like, like, like);
     }
     if (tier) {
       where += ' AND tier = ?';
@@ -505,13 +515,15 @@ app.post('/api/stores', authenticate, async (req, res) => {
     const regency_name = sanitizeString(req.body.regency_name || '') || null;
     const district_code = sanitizeString(req.body.district_code || '') || null;
     const district_name = sanitizeString(req.body.district_name || '') || null;
+    const village_code = sanitizeString(req.body.village_code || '') || null;
+    const village_name = sanitizeString(req.body.village_name || '') || null;
     const tier = ['retail', 'grosir', 'vip'].includes(req.body.tier) ? req.body.tier : 'retail';
     const credit_limit = Number(req.body.credit_limit || 0);
     const notes = sanitizeString(req.body.notes || '');
 
     const [result] = await pool.query(
-      `INSERT INTO stores (store_code, barcode, name, owner_name, phone, address, city, province_code, province_name, regency_code, regency_name, district_code, district_name, tier, credit_limit, notes)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO stores (store_code, barcode, name, owner_name, phone, address, city, province_code, province_name, regency_code, regency_name, district_code, district_name, village_code, village_name, tier, credit_limit, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         store_code,
         barcode,
@@ -526,6 +538,8 @@ app.post('/api/stores', authenticate, async (req, res) => {
         regency_name,
         district_code,
         district_name,
+        village_code,
+        village_name,
         tier,
         credit_limit,
         notes,
@@ -545,7 +559,7 @@ app.put('/api/stores/:id', authenticate, async (req, res) => {
     if (!name) return res.status(400).json({ success: false, message: 'Nama toko wajib diisi' });
 
     await pool.query(
-      `UPDATE stores SET store_code = ?, barcode = ?, name = ?, owner_name = ?, phone = ?, address = ?, city = ?, province_code = ?, province_name = ?, regency_code = ?, regency_name = ?, district_code = ?, district_name = ?, tier = ?, credit_limit = ?, notes = ?
+      `UPDATE stores SET store_code = ?, barcode = ?, name = ?, owner_name = ?, phone = ?, address = ?, city = ?, province_code = ?, province_name = ?, regency_code = ?, regency_name = ?, district_code = ?, district_name = ?, village_code = ?, village_name = ?, tier = ?, credit_limit = ?, notes = ?
        WHERE id = ?`,
       [
         sanitizeString(req.body.store_code),
@@ -561,6 +575,8 @@ app.put('/api/stores/:id', authenticate, async (req, res) => {
         sanitizeString(req.body.regency_name || '') || null,
         sanitizeString(req.body.district_code || '') || null,
         sanitizeString(req.body.district_name || '') || null,
+        sanitizeString(req.body.village_code || '') || null,
+        sanitizeString(req.body.village_name || '') || null,
         ['retail', 'grosir', 'vip'].includes(req.body.tier) ? req.body.tier : 'retail',
         Number(req.body.credit_limit || 0),
         sanitizeString(req.body.notes || ''),
