@@ -9,6 +9,7 @@ import { printBarcodeThermal, getConnectedPrinterName } from '@/utils/bluetoothP
 export default function BarcodePrintModal({ isOpen, onClose, title, code, subtitle, extraInfo }) {
   const svgRef = useRef(null);
   const [copies, setCopies] = useState(1);
+  const [paperSize, setPaperSize] = useState('58');
   const [printingBt, setPrintingBt] = useState(false);
 
   useEffect(() => {
@@ -33,8 +34,8 @@ export default function BarcodePrintModal({ isOpen, onClose, title, code, subtit
   const handleBluetoothPrint = async () => {
     setPrintingBt(true);
     try {
-      const deviceName = await printBarcodeThermal({ title, code, subtitle, extraInfo, copies });
-      toast.success(`Berhasil mencetak ${copies}x label ke ${deviceName}`);
+      const deviceName = await printBarcodeThermal({ title, code, subtitle, extraInfo, copies, paperSize });
+      toast.success(`Berhasil mencetak ${copies}x label (${paperSize}mm) ke ${deviceName}`);
     } catch (err) {
       toast.error(err.message || 'Gagal mencetak ke printer Bluetooth');
     } finally {
@@ -66,18 +67,40 @@ export default function BarcodePrintModal({ isOpen, onClose, title, code, subtit
           {extraInfo && <p className="text-xs text-slate-600 bg-slate-50 px-3 py-1 rounded-full">{extraInfo}</p>}
         </div>
 
-        <div className="flex items-center justify-between gap-3 bg-slate-50 rounded-xl px-3.5 py-2.5 border border-slate-200 text-xs">
-          <span className="font-medium text-slate-700">
-            Jumlah Cetak Thermal {connectedPrinter ? `(${connectedPrinter})` : ''}
-          </span>
-          <input
-            type="number"
-            min="1"
-            max="20"
-            value={copies}
-            onChange={(e) => setCopies(Math.max(1, Math.min(20, parseInt(e.target.value, 10) || 1)))}
-            className="w-16 border border-slate-200 rounded-lg px-2 py-1 text-center font-bold bg-white"
-          />
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-3 bg-slate-50 rounded-xl px-3.5 py-2.5 border border-slate-200 text-xs">
+            <span className="font-medium text-slate-700">Ukuran Kertas Thermal</span>
+            <div className="flex items-center gap-1.5">
+              {['58', '80'].map((sz) => (
+                <button
+                  key={sz}
+                  type="button"
+                  onClick={() => setPaperSize(sz)}
+                  className={`px-3 py-1 rounded-lg font-semibold border transition-colors ${
+                    paperSize === sz
+                      ? 'bg-orange-600 text-white border-orange-600'
+                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  {sz}mm
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 bg-slate-50 rounded-xl px-3.5 py-2.5 border border-slate-200 text-xs">
+            <span className="font-medium text-slate-700">
+              Jumlah Cetak Thermal {connectedPrinter ? `(${connectedPrinter})` : ''}
+            </span>
+            <input
+              type="number"
+              min="1"
+              max="20"
+              value={copies}
+              onChange={(e) => setCopies(Math.max(1, Math.min(20, parseInt(e.target.value, 10) || 1)))}
+              className="w-16 border border-slate-200 rounded-lg px-2 py-1 text-center font-bold bg-white"
+            />
+          </div>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-2">
