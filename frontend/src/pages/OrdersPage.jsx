@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck, Truck, ShoppingCart, PackageCheck, Printer, Edit2, Trash2 } from 'lucide-react';
+import { Bell, CheckCheck, Truck, ShoppingCart, PackageCheck, Printer, Bluetooth, Edit2, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { usePaginatedFetch } from '@/hooks/usePaginatedFetch';
 import { API_ENDPOINTS } from '@/utils/endpoints';
 import { request } from '@/utils/request';
 import { formatDateTime, formatRp } from '@/utils/format';
+import { printReceiptThermal } from '@/utils/bluetoothPrinter';
 import SearchInput from '@/components/SearchInput';
 import Pagination from '@/components/Pagination';
 import Modal from '@/components/Modal';
@@ -97,6 +98,28 @@ export default function OrdersPage() {
       change_amount: 0,
       items: ord.items || [],
     });
+  };
+
+  const handleDirectBluetoothPrint = async (ord) => {
+    try {
+      const txPayload = {
+        invoice_number: ord.order_number,
+        store_name: ord.store_name,
+        payment_method: 'Order Toko',
+        created_at: ord.created_at,
+        subtotal: ord.subtotal,
+        discount_amount: ord.discount_total,
+        shipping_cost: ord.shipping_cost,
+        grand_total: ord.grand_total,
+        paid_amount: 0,
+        change_amount: 0,
+        items: ord.items || [],
+      };
+      const deviceName = await printReceiptThermal({ transaction: txPayload, paperSize: '58' });
+      toast.success(`Struk order dicetak ke ${deviceName}`);
+    } catch (err) {
+      toast.error(err.message || 'Gagal mencetak ke printer Bluetooth');
+    }
   };
 
   const openEditModal = (ord) => {
@@ -256,10 +279,17 @@ export default function OrdersPage() {
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
+                      onClick={() => handleDirectBluetoothPrint(ord)}
+                      className="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 inline-flex items-center gap-1.5"
+                    >
+                      <Bluetooth className="w-3.5 h-3.5" /> Thermal Bluetooth
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => openPrintReceipt(ord)}
                       className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 inline-flex items-center gap-1.5"
                     >
-                      <Printer className="w-3.5 h-3.5" /> Cetak Struk
+                      <Printer className="w-3.5 h-3.5" /> Preview / Cetak
                     </button>
 
                     {!isToko && ord.status !== 'selesai' && ord.status !== 'dibatalkan' && (

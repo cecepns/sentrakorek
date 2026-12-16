@@ -1,9 +1,7 @@
 -- ============================================================================
--- Migration Updates (Aman dijalankan ulang / idempotent pada database existing)
--- Database: sentrakorekapi_db
+-- Migration Updates (Kompatibel phpMyAdmin / MySQL / MariaDB cPanel)
+-- Pilih database terlebih dahulu di phpMyAdmin sebelum menjalankan query ini.
 -- ============================================================================
-
-USE sentrakorekapi_db;
 
 -- 1. Tabel baru: site_settings (Pengaturan Landing Page: Logo, Alamat, No WA)
 CREATE TABLE IF NOT EXISTS site_settings (
@@ -38,24 +36,22 @@ UPDATE users
 SET password = '$2a$10$wj9BoradIs.3tuid2DT26e1rGaXfVA064SZMolqLb6bYnNwzUXqq.'
 WHERE password = '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
 
--- 4. Kolom wilayah (Provinsi, Kabupaten, Kecamatan) pada tabel stores untuk Rute Kunjungan
-ALTER TABLE stores
-  ADD COLUMN IF NOT EXISTS province_code VARCHAR(20) NULL AFTER city,
-  ADD COLUMN IF NOT EXISTS province_name VARCHAR(120) NULL AFTER province_code,
-  ADD COLUMN IF NOT EXISTS regency_code VARCHAR(20) NULL AFTER province_name,
-  ADD COLUMN IF NOT EXISTS regency_name VARCHAR(120) NULL AFTER regency_code,
-  ADD COLUMN IF NOT EXISTS district_code VARCHAR(20) NULL AFTER regency_name,
-  ADD COLUMN IF NOT EXISTS district_name VARCHAR(120) NULL AFTER district_code,
-  ADD COLUMN IF NOT EXISTS village_code VARCHAR(20) NULL AFTER district_name,
-  ADD COLUMN IF NOT EXISTS village_name VARCHAR(120) NULL AFTER village_code;
+-- 4. Kolom wilayah (Provinsi, Kabupaten, Kecamatan, Kelurahan) pada tabel stores
+ALTER TABLE stores ADD COLUMN province_code VARCHAR(20) NULL AFTER city;
+ALTER TABLE stores ADD COLUMN province_name VARCHAR(120) NULL AFTER province_code;
+ALTER TABLE stores ADD COLUMN regency_code VARCHAR(20) NULL AFTER province_name;
+ALTER TABLE stores ADD COLUMN regency_name VARCHAR(120) NULL AFTER regency_code;
+ALTER TABLE stores ADD COLUMN district_code VARCHAR(20) NULL AFTER regency_name;
+ALTER TABLE stores ADD COLUMN district_name VARCHAR(120) NULL AFTER district_code;
+ALTER TABLE stores ADD COLUMN village_code VARCHAR(20) NULL AFTER district_name;
+ALTER TABLE stores ADD COLUMN village_name VARCHAR(120) NULL AFTER village_code;
 
--- 5. Kolom bonus_qty, bonus_product_id & bonus_note pada transaction_items dan store_order_items
-ALTER TABLE transaction_items
-  ADD COLUMN IF NOT EXISTS bonus_qty INT NOT NULL DEFAULT 0 AFTER qty,
-  ADD COLUMN IF NOT EXISTS bonus_product_id INT NULL AFTER bonus_qty,
-  ADD COLUMN IF NOT EXISTS bonus_note VARCHAR(120) NULL AFTER bonus_product_id;
+-- 5. Kolom bonus pada transaction_items
+ALTER TABLE transaction_items ADD COLUMN bonus_qty INT NOT NULL DEFAULT 0 AFTER qty;
+ALTER TABLE transaction_items ADD COLUMN bonus_product_id INT NULL AFTER bonus_qty;
+ALTER TABLE transaction_items ADD COLUMN bonus_note VARCHAR(120) NULL AFTER bonus_product_id;
 
-ALTER TABLE store_order_items
-  ADD COLUMN IF NOT EXISTS bonus_qty INT NOT NULL DEFAULT 0 AFTER qty,
-  ADD COLUMN IF NOT EXISTS bonus_product_id INT NULL AFTER bonus_qty,
-  ADD COLUMN IF NOT EXISTS bonus_note VARCHAR(120) NULL AFTER bonus_product_id;
+-- 6. Kolom bonus pada store_order_items
+ALTER TABLE store_order_items ADD COLUMN bonus_qty INT NOT NULL DEFAULT 0 AFTER qty;
+ALTER TABLE store_order_items ADD COLUMN bonus_product_id INT NULL AFTER bonus_qty;
+ALTER TABLE store_order_items ADD COLUMN bonus_note VARCHAR(120) NULL AFTER bonus_product_id;

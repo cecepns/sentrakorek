@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Printer, Bluetooth } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Modal from './Modal';
@@ -8,6 +8,7 @@ import { printReceiptThermal } from '@/utils/bluetoothPrinter';
 export default function ThermalReceiptModal({ isOpen, onClose, transaction }) {
   const [paperSize, setPaperSize] = useState('58');
   const [printingBt, setPrintingBt] = useState(false);
+  const receiptRef = useRef(null);
 
   if (!transaction) return null;
 
@@ -21,6 +22,92 @@ export default function ThermalReceiptModal({ isOpen, onClose, transaction }) {
     } finally {
       setPrintingBt(false);
     }
+  };
+
+  const handleBrowserPrint = () => {
+    if (!receiptRef.current) return;
+    const widthMm = paperSize === '80' ? '80mm' : '58mm';
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write(`<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    @page { margin: 2mm; size: ${widthMm} auto; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: monospace; font-size: 11px; color: #000; width: ${widthMm}; padding: 2mm; }
+    .center { text-align: center; }
+    .bold { font-weight: bold; }
+    .row { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 2px; }
+    .divider { border-top: 1px dashed #333; margin: 6px 0; }
+    .item { margin-bottom: 5px; }
+    .small { font-size: 10px; }
+    .total { font-size: 13px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="center">
+    <div class="bold" style="font-size:13px;">CAHAYA MULUR BAROKAH</div>
+    <div>Distributor & Grosir Korek Api</div>
+    <div class="small">${formatDateTime(transaction.created_at || new Date())}</div>
+  </div>
+  <div class="divider"></div>
+  <div class="row"><span>No:</span><span class="bold">${transaction.invoice_number}</span></div>
+  ${transaction.store_name ? `<div class="row"><span>Toko:</span><span>${transaction.store_name}</span></div>` : ''}
+  <div class="row"><span>Bayar:</span><span>${String(transaction.payment_method === 'custom' ? transaction.payment_custom_label : transaction.payment_method).toUpperCase()}</span></div>
+  <div class="divider"></div>
+  ${(transaction.items || [])
+    .map(
+      (item) => `
+    <div class="item">
+      <div class="bold">${item.product_name}${item.variant ? ` (${item.variant})` : ''}</div>
+      <div class="row small">
+        <span>${item.qty} ${item.unit} x ${formatRp(item.unit_price)} [${String(item.price_type || '').toUpperCase()}]</span>
+        <span>${formatRp(item.subtotal)}</span>
+      </div>
+      ${
+        Number(item.bonus_qty) > 0
+          ? `<div class="row small bold"><span>+ Bonus (${item.bonus_note || item.product_name})</span><span>${item.bonus_qty} pcs</span></div>`
+          : ''
+      }
+      ${
+        Number(item.discount_amount) > 0
+          ? `<div class="row small"><span>Diskon item</span><span>-${formatRp(item.discount_amount)}</span></div>`
+          : ''
+      }
+    </div>`
+    )
+    .join('')}
+  <div class="divider"></div>
+  <div class="row"><span>Subtotal</span><span>${formatRp(transaction.subtotal)}</span></div>
+  ${Number(transaction.discount_amount) > 0 ? `<div class="row"><span>Diskon Nota</span><span>-${formatRp(transaction.discount_amount)}</span></div>` : ''}
+  ${Number(transaction.tax_amount) > 0 ? `<div class="row"><span>Pajak (${transaction.tax_percent}%)</span><span>${formatRp(transaction.tax_amount)}</span></div>` : ''}
+  ${Number(transaction.shipping_cost) > 0 ? `<div class="row"><span>Ongkir</span><span>${formatRp(transaction.shipping_cost)}</span></div>` : ''}
+  <div class="divider"></div>
+  <div class="row total"><span>TOTAL</span><span>${formatRp(transaction.grand_total)}</span></div>
+  <div class="row"><span>Dibayar</span><span>${formatRp(transaction.paid_amount)}</span></div>
+  <div class="row"><span>Kembali</span><span>${formatRp(transaction.change_amount)}</span></div>
+  <div class="divider"></div>
+  <div class="center small">Terima kasih atas kepercayaan Anda!</div>
+</body>
+</html>`);
+    doc.close();
+
+    iframe.contentWindow.focus();
+    setTimeout(() => {
+      iframe.contentWindow.print();
+      setTimeout(() => document.body.removeChild(iframe), 1000);
+    }, 150);
   };
 
   return (
@@ -47,7 +134,7 @@ export default function ThermalReceiptModal({ isOpen, onClose, transaction }) {
         </div>
 
         <div
-          id="thermal-receipt-print"
+          ref={receiptRef}
           style={{ width: paperSize === '80' ? '80mm' : '58mm' }}
           className="bg-white border border-slate-200 rounded-xl p-4 font-mono text-xs text-slate-900 space-y-2 mx-auto shadow-xs max-w-full"
         >
@@ -161,7 +248,7 @@ export default function ThermalReceiptModal({ isOpen, onClose, transaction }) {
           </button>
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={handleBrowserPrint}
             className="flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 inline-flex items-center justify-center gap-2"
           >
             <Printer className="w-4 h-4" /> Cetak Browser
