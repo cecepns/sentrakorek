@@ -1082,8 +1082,8 @@ app.post('/api/orders', authenticate, async (req, res) => {
 
     for (const item of items) {
       await conn.query(
-        `INSERT INTO store_order_items (order_id, product_id, unit, variant, qty, bonus_qty, bonus_note, price_type, unit_price, discount_amount, subtotal)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO store_order_items (order_id, product_id, unit, variant, qty, bonus_qty, bonus_product_id, bonus_note, price_type, unit_price, discount_amount, subtotal)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           orderRes.insertId,
           parseInt(item.product_id, 10),
@@ -1091,6 +1091,7 @@ app.post('/api/orders', authenticate, async (req, res) => {
           sanitizeString(item.variant || null),
           parseInt(item.qty, 10),
           Math.max(0, parseInt(item.bonus_qty, 10) || 0),
+          item.bonus_product_id ? parseInt(item.bonus_product_id, 10) : null,
           sanitizeString(item.bonus_note || null),
           item.price_type === 'grosir' ? 'grosir' : 'ecer',
           Number(item.unit_price),
@@ -1156,6 +1157,7 @@ app.put('/api/orders/:id', authenticate, async (req, res) => {
       for (const item of req.body.items) {
         const itemQty = Math.max(1, parseInt(item.qty, 10) || 1);
         const itemBonusQty = Math.max(0, parseInt(item.bonus_qty, 10) || 0);
+        const itemBonusProductId = item.bonus_product_id ? parseInt(item.bonus_product_id, 10) : null;
         const itemBonusNote = sanitizeString(item.bonus_note || null);
         const itemPrice = Number(item.unit_price || 0);
         const itemDisc = Number(item.discount_amount || 0);
@@ -1163,8 +1165,8 @@ app.put('/api/orders/:id', authenticate, async (req, res) => {
         subtotal += itemSub;
         if (item.id) {
           await conn.query(
-            'UPDATE store_order_items SET qty = ?, bonus_qty = ?, bonus_note = ?, unit_price = ?, discount_amount = ?, subtotal = ? WHERE id = ? AND order_id = ?',
-            [itemQty, itemBonusQty, itemBonusNote, itemPrice, itemDisc, itemSub, parseInt(item.id, 10), id]
+            'UPDATE store_order_items SET qty = ?, bonus_qty = ?, bonus_product_id = ?, bonus_note = ?, unit_price = ?, discount_amount = ?, subtotal = ? WHERE id = ? AND order_id = ?',
+            [itemQty, itemBonusQty, itemBonusProductId, itemBonusNote, itemPrice, itemDisc, itemSub, parseInt(item.id, 10), id]
           );
         }
       }
@@ -1298,13 +1300,14 @@ app.post('/api/transactions', authenticate, async (req, res) => {
       const productId = parseInt(item.product_id, 10);
       const qty = parseInt(item.qty, 10);
       const bonusQty = Math.max(0, parseInt(item.bonus_qty, 10) || 0);
+      const bonusProductId = item.bonus_product_id ? parseInt(item.bonus_product_id, 10) : productId;
       const bonusNote = sanitizeString(item.bonus_note || null);
       const unitMultiplier = parseInt(item.unit_multiplier, 10) || 1;
-      const stockToDeduct = qty * unitMultiplier + bonusQty;
+      const soldStock = qty * unitMultiplier;
 
       await conn.query(
-        `INSERT INTO transaction_items (transaction_id, product_id, product_name, unit, variant, serial_number, qty, bonus_qty, bonus_note, price_type, unit_price, discount_type, discount_value, discount_amount, subtotal)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO transaction_items (transaction_id, product_id, product_name, unit, variant, serial_number, qty, bonus_qty, bonus_product_id, bonus_note, price_type, unit_price, discount_type, discount_value, discount_amount, subtotal)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           txRes.insertId,
           productId,
@@ -1314,6 +1317,7 @@ app.post('/api/transactions', authenticate, async (req, res) => {
           sanitizeString(item.serial_number || null),
           qty,
           bonusQty,
+          item.bonus_product_id ? bonusProductId : null,
           bonusNote,
           item.price_type === 'grosir' ? 'grosir' : 'ecer',
           Number(item.unit_price),
@@ -1324,19 +1328,27 @@ app.post('/api/transactions', authenticate, async (req, res) => {
         ]
       );
 
-      await conn.query('UPDATE products SET stock = GREATEST(0, stock - ?) WHERE id = ?', [stockToDeduct, productId]);
+      await conn.query('UPDATE products SET stock = GREATEST(0, stock - ?) WHERE id = ?', [soldStock, productId]);
       await conn.query(
         'INSERT INTO stock_movements (product_id, type, qty, reference_type, reference_id, notes, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [
-          productId,
-          'out',
-          stockToDeduct,
-          'transaction',
-          txRes.insertId,
-          bonusQty > 0 ? `Penjualan ${invoice_number} (+ Bonus ${bonusQty} pcs)` : `Penjualan ${invoice_number}`,
-          req.user.id,
-        ]
+        [productId, 'out', soldStock, 'transaction', txRes.insertId, `Penjualan ${invoice_number}`, req.user.id]
       );
+
+      if (bonusQty > 0) {
+        await conn.query('UPDATE products SET stock = GREATEST(0, stock - ?) WHERE id = ?', [bonusQty, bonusProductId]);
+        await conn.query(
+          'INSERT INTO stock_movements (product_id, type, qty, reference_type, reference_id, notes, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          [
+            bonusProductId,
+            'out',
+            bonusQty,
+            'transaction',
+            txRes.insertId,
+            `Bonus penjualan ${invoice_number}${bonusNote ? ` (${bonusNote})` : ''}`,
+            req.user.id,
+          ]
+        );
+      }
     }
 
     if (store_id) {

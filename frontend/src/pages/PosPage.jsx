@@ -99,6 +99,7 @@ export default function PosPage() {
       serial_number: '',
       qty: Number(it.qty),
       bonus_qty: Number(it.bonus_qty || 0),
+      bonus_product_id: it.bonus_product_id || null,
       bonus_note: it.bonus_note || '',
       price_mode: it.price_type || 'auto',
       price_type: it.price_type || 'ecer',
@@ -149,6 +150,7 @@ export default function PosPage() {
           serial_number: '',
           qty: 1,
           bonus_qty: 0,
+          bonus_product_id: null,
           bonus_note: '',
           price_mode: 'auto',
           price_type: priceType,
@@ -494,15 +496,27 @@ export default function PosPage() {
                     </div>
 
                     <div className="sm:col-span-7">
-                      <label className="text-[11px] text-slate-500 block mb-1">Bonus (Jenis & Pcs)</label>
+                      <label className="text-[11px] text-slate-500 block mb-1">Bonus (Jenis Barang & Pcs)</label>
                       <div className="flex items-center gap-1.5">
-                        <input
-                          type="text"
-                          value={item.bonus_note || ''}
-                          onChange={(e) => updateCartItem(idx, { bonus_note: e.target.value })}
-                          placeholder="Jenis bonus"
-                          className="flex-1 min-w-[80px] h-[34px] border border-slate-200 rounded-lg bg-white px-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
-                        />
+                        <div className="flex-1 min-w-[120px]">
+                          <AsyncApiSelect
+                            compact
+                            endpoint={API_ENDPOINTS.PRODUCTS.LIST}
+                            mapOption={(p) => ({ value: p.id, label: p.name })}
+                            value={
+                              item.bonus_product_id
+                                ? { value: item.bonus_product_id, label: item.bonus_note || 'Produk Bonus' }
+                                : null
+                            }
+                            onChange={(opt) =>
+                              updateCartItem(idx, {
+                                bonus_product_id: opt ? opt.value : null,
+                                bonus_note: opt ? opt.label : '',
+                              })
+                            }
+                            placeholder="Sama dgn barang / pilih..."
+                          />
+                        </div>
                         <input
                           type="number"
                           min="0"

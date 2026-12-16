@@ -11,7 +11,7 @@ import Pagination from '@/components/Pagination';
 import Modal from '@/components/Modal';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import ThermalReceiptModal from '@/components/ThermalReceiptModal';
-import { SelectInput } from '@/components/SelectInput';
+import { AsyncApiSelect, SelectInput } from '@/components/SelectInput';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/DataState';
 import { useAuth } from '@/context/AuthContext';
 
@@ -366,18 +366,33 @@ export default function OrdersPage() {
                   />
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-xs">
-                  <input
-                    type="text"
-                    placeholder="Jenis bonus (opsional)..."
-                    value={it.bonus_note || ''}
-                    onChange={(e) =>
-                      setEditForm((prev) => ({
-                        ...prev,
-                        items: prev.items.map((row, i) => (i === idx ? { ...row, bonus_note: e.target.value } : row)),
-                      }))
-                    }
-                    className="col-span-2 border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white"
-                  />
+                  <div className="col-span-2">
+                    <AsyncApiSelect
+                      compact
+                      endpoint={API_ENDPOINTS.PRODUCTS.LIST}
+                      mapOption={(p) => ({ value: p.id, label: p.name })}
+                      value={
+                        it.bonus_product_id
+                          ? { value: it.bonus_product_id, label: it.bonus_note || 'Produk Bonus' }
+                          : null
+                      }
+                      onChange={(opt) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          items: prev.items.map((row, i) =>
+                            i === idx
+                              ? {
+                                  ...row,
+                                  bonus_product_id: opt ? opt.value : null,
+                                  bonus_note: opt ? opt.label : '',
+                                }
+                              : row
+                          ),
+                        }))
+                      }
+                      placeholder="Pilih barang bonus (opsional)..."
+                    />
+                  </div>
                   <input
                     type="number"
                     min="0"
@@ -391,7 +406,7 @@ export default function OrdersPage() {
                         ),
                       }))
                     }
-                    className="border border-slate-200 rounded-lg px-2 py-1.5 text-center font-semibold bg-white"
+                    className="h-[34px] border border-slate-200 rounded-lg px-2 text-center font-semibold bg-white"
                   />
                 </div>
               </div>
